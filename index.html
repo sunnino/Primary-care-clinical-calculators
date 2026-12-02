@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Primary Care Clinical Calculators (UK SI)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #090d16;
+      color: #e2e8f0;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .card-surface {
+      background: linear-gradient(180deg, rgba(17, 24, 39, 0.92) 0%, rgba(15, 23, 42, 0.96) 100%);
+      border: 1px solid rgba(51, 65, 85, 0.65);
+      box-shadow: 0 20px 45px -24px rgba(0, 0, 0, 0.85);
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.5;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-100">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+    <!-- Top Header + Universal Paste Bar -->
+    <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 mb-5 border-b border-slate-800/80">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-400/30 text-sky-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h3l2.5-6 4 12 2.5-6H21" />
+            </svg>
+          </span>
+          <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-white">Primary Care Clinical Calculators</h1>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1">UK SI Units (mmol/L &middot; &mu;mol/L &middot; kg) &middot; Shared Patient Context</p>
+      </div>
+
+      <!-- Universal Paste / Load Bar -->
+      <div class="flex items-center gap-2 w-full lg:w-auto">
+        <div class="relative flex-1 lg:w-96">
+          <input
+            id="pasteInput"
+            type="text"
+            placeholder="Paste string (JBS2|..., CG|..., CENTOR|..., WDVT|..., PHQ9|..., GAD7|...)"
+            class="w-full bg-slate-900/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs font-mono text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500/40"
+          />
+        </div>
+        <button
+          id="loadStringBtn"
+          type="button"
+          class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition-colors shrink-0"
+        >
+          Load
+        </button>
+      </div>
+    </header>
+
+    <!-- Status Toast -->
+    <div id="toastBanner" class="hidden mb-5 px-4 py-2.5 rounded-lg border text-xs font-medium flex items-center justify-between">
+      <span id="toastText"></span>
+      <button id="toastClose" type="button" class="ml-4 opacity-70 hover:opacity-100">&times;</button>
+    </div>
+
+    <!-- Shared Patient Context Bar -->
+    <section class="card-surface rounded-2xl px-4 py-3.5 sm:px-5 mb-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Shared Patient</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 sm:max-w-md">
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-400 w-10 shrink-0">Sex</span>
+            <div class="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-slate-950/80 border border-slate-800 flex-1">
+              <button id="sharedSexM" type="button" class="py-1.5 rounded-md text-xs font-semibold transition-all bg-sky-500/20 text-sky-300 border border-sky-500/40">Male</button>
+              <button id="sharedSexF" type="button" class="py-1.5 rounded-md text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent">Female</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label for="sharedAgeInput" class="text-xs text-slate-400 w-10 shrink-0">Age</label>
+            <div class="flex items-center gap-1.5 flex-1">
+              <input
+                id="sharedAgeInput"
+                type="number"
+                min="3"
+                max="110"
+                step="1"
+                value="55"
+                class="w-full bg-slate-950/80 border border-slate-800 rounded-lg px-3 py-1.5 text-xs font-medium text-white tabular-nums focus:outline-none focus:border-sky-500"
+              />
+              <span class="text-[11px] text-slate-500 shrink-0">yrs</span>
+            </div>
+          </div>
+        </div>
+
+        <button
+          id="resetAllBtn"
+          type="button"
+          class="text-xs text-slate-400 hover:text-sky-400 transition-colors font-medium self-start sm:self-center shrink-0"
+        >
+          Reset All
+        </button>
+      </div>
+    </section>
+
+    <!-- 5-Tab Navigation Bar -->
+    <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-6 border-b border-slate-800/80" aria-label="Calculators">
+      <button id="tab-jbs2" type="button" data-tab="jbs2" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all bg-sky-500/20 text-sky-300 border border-sky-500/40">
+        1. JBS2 CVD Risk
+      </button>
+      <button id="tab-cg" type="button" data-tab="cg" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent">
+        2. Cockcroft-Gault
+      </button>
+      <button id="tab-centor" type="button" data-tab="centor" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent">
+        3. Modified Centor
+      </button>
+      <button id="tab-ga" type="button" data-tab="ga" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent">
+        4. Gestational Age
+      </button>
+      <button id="tab-wdvt" type="button" data-tab="wdvt" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent">
+        5. Wells' DVT
+      </button>
+      <button id="tab-phq9" type="button" data-tab="phq9" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent">
+        6. PHQ-9
+      </button>
+      <button id="tab-gad7" type="button" data-tab="gad7" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent">
+        7. GAD-7
+      </button>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- PANEL 1: JBS2 CVD RISK                                    -->
+    <!-- ========================================================= -->
+    <div id="panel-jbs2" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <section class="lg:col-span-5 card-surface rounded-2xl p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">JBS2 Parameters</h2>
+          <span class="text-[11px] text-slate-500">Uses Shared Sex &amp; Age</span>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="jbsSbpInput" class="text-xs font-medium text-slate-400">Systolic Blood Pressure</label>
+              <span class="text-xs font-mono text-slate-500">mmHg</span>
+            </div>
+            <input id="jbsSbpInput" type="number" min="70" max="260" step="1" value="142" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-medium text-white tabular-nums focus:outline-none focus:border-sky-500" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="jbsTcInput" class="text-xs font-medium text-slate-400">Total Cholesterol</label>
+                <span class="text-xs font-mono text-slate-500">mmol/L</span>
+              </div>
+              <input id="jbsTcInput" type="number" min="1.5" max="15.0" step="0.1" value="5.8" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-medium text-white tabular-nums focus:outline-none focus:border-sky-500" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="jbsHdlInput" class="text-xs font-medium text-slate-400">HDL Cholesterol</label>
+                <span class="text-xs font-mono text-slate-500">mmol/L</span>
+              </div>
+              <input id="jbsHdlInput" type="number" min="0.3" max="5.0" step="0.1" value="1.2" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-medium text-white tabular-nums focus:outline-none focus:border-sky-500" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
+            <span class="text-xs text-slate-400">TC : HDL Ratio</span>
+            <span id="jbsRatioReadout" class="text-sm font-semibold font-mono text-sky-300 tabular-nums">4.83</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1.5">Smoking Status</label>
+              <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950/80 border border-slate-800">
+                <button id="jbsSmokeNoBtn" type="button" class="py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent">Non-smoker</button>
+                <button id="jbsSmokeYesBtn" type="button" class="py-2 rounded-lg text-xs font-semibold transition-all bg-sky-500/20 text-sky-300 border border-sky-500/40">Smoker</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1.5">Diabetes</label>
+              <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950/80 border border-slate-800">
+                <button id="jbsDmNoBtn" type="button" class="py-2 rounded-lg text-xs font-semibold transition-all bg-sky-500/20 text-sky-300 border border-sky-500/40">No</button>
+                <button id="jbsDmYesBtn" type="button" class="py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent">Yes</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-4 mt-2 border-t border-slate-800/80">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-medium text-slate-400">JBS2 Assessment String</span>
+              <button type="button" data-copy-target="jbsExportBox" class="copy-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-xs font-medium text-sky-300 transition-colors">Copy</button>
+            </div>
+            <div id="jbsExportBox" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs font-mono text-slate-300 select-all break-all">JBS2|M|55|142|5.8|1.2|1|0</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="lg:col-span-7 card-surface rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">10-Year Combined CVD Risk</span>
+            <div class="flex items-baseline gap-3 mt-1.5">
+              <span id="jbsScoreMain" class="text-5xl sm:text-6xl font-bold tracking-tight text-white tabular-nums">23.6%</span>
+              <span id="jbsTierBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-wide border">&gt;20% (High)</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3 sm:text-right">
+            <div class="px-3.5 py-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80">
+              <div class="text-[11px] uppercase tracking-wider text-slate-400">10-Yr CHD</div>
+              <div id="jbsChdVal" class="text-lg font-semibold text-slate-100 tabular-nums mt-0.5">19.5%</div>
+            </div>
+            <div class="px-3.5 py-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80">
+              <div class="text-[11px] uppercase tracking-wider text-slate-400">10-Yr Stroke</div>
+              <div id="jbsStrokeVal" class="text-lg font-semibold text-slate-100 tabular-nums mt-0.5">4.1%</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6">
+          <div class="flex justify-between text-[11px] font-medium text-slate-400 mb-1.5 tabular-nums">
+            <span>0%</span><span>10% Threshold</span><span>20% Threshold</span><span>40%+</span>
+          </div>
+          <div class="relative h-3 rounded-full overflow-hidden flex bg-slate-950 border border-slate-800">
+            <div class="w-1/4 bg-emerald-500/75"></div>
+            <div class="w-1/4 bg-amber-500/80"></div>
+            <div class="w-2/4 bg-rose-500/80"></div>
+          </div>
+          <div class="relative h-4 mt-1">
+            <div id="jbsMarker" class="absolute top-0 -translate-x-1/2 flex flex-col items-center transition-all duration-300" style="left: 59%;">
+              <div class="w-0 h-0 border-l-[5px] border-r-[5px] border-b-[6px] border-l-transparent border-r-transparent border-b-white"></div>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center text-[11px] mt-1">
+            <div id="jbsCellLow" class="py-1 rounded-md border border-slate-800/80 text-slate-400">&lt;10%</div>
+            <div id="jbsCellMod" class="py-1 rounded-md border border-slate-800/80 text-slate-400">10–20%</div>
+            <div id="jbsCellHigh" class="py-1 rounded-md border border-slate-800/80 text-slate-400">&gt;20%</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PANEL 2: COCKCROFT-GAULT CrCl                             -->
+    <!-- ========================================================= -->
+    <div id="panel-cg" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <section class="lg:col-span-5 card-surface rounded-2xl p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Cockcroft-Gault (SI)</h2>
+          <span class="text-[11px] text-slate-500">Uses Shared Sex &amp; Age</span>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="cgWeightInput" class="text-xs font-medium text-slate-400">Weight</label>
+              <span class="text-xs font-mono text-slate-500">kg</span>
+            </div>
+            <input id="cgWeightInput" type="number" min="20" max="250" step="0.5" value="75" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-medium text-white tabular-nums focus:outline-none focus:border-sky-500" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="cgCreatInput" class="text-xs font-medium text-slate-400">Serum Creatinine</label>
+              <span class="text-xs font-mono text-slate-500">&mu;mol/L</span>
+            </div>
+            <input id="cgCreatInput" type="number" min="15" max="1500" step="1" value="95" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-medium text-white tabular-nums focus:outline-none focus:border-sky-500" />
+          </div>
+
+          <div class="px-3.5 py-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-xs text-slate-400 flex items-center justify-between">
+            <span>SI Sex Constant</span>
+            <span id="cgConstReadout" class="font-mono font-semibold text-sky-300">1.23 (Male)</span>
+          </div>
+
+          <div class="pt-4 mt-2 border-t border-slate-800/80">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-medium text-slate-400">Cockcroft-Gault String</span>
+              <button type="button" data-copy-target="cgExportBox" class="copy-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-xs font-medium text-sky-300 transition-colors">Copy</button>
+            </div>
+            <div id="cgExportBox" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs font-mono text-slate-300 select-all break-all">CG|M|55|75.0|95</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="lg:col-span-7 card-surface rounded-2xl p-5 sm:p-6">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Estimated Creatinine Clearance</span>
+          <div class="flex items-baseline gap-3 mt-1.5">
+            <span id="cgScoreMain" class="text-5xl sm:text-6xl font-bold tracking-tight text-white tabular-nums">82.5</span>
+            <span class="text-lg font-medium text-slate-400">mL/min</span>
+            <span id="cgTierBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-wide border">60–89 mL/min</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mt-6 text-xs">
+          <div id="cgBand90" class="p-3 rounded-xl border border-slate-800/80 bg-slate-950/60 text-slate-400">
+            <div class="font-semibold">&ge;90 mL/min</div>
+            <div class="text-[11px] opacity-80 mt-0.5">Normal / G1</div>
+          </div>
+          <div id="cgBand60" class="p-3 rounded-xl border border-slate-800/80 bg-slate-950/60 text-slate-400">
+            <div class="font-semibold">60–89 mL/min</div>
+            <div class="text-[11px] opacity-80 mt-0.5">Mildly reduced / G2</div>
+          </div>
+          <div id="cgBand45" class="p-3 rounded-xl border border-slate-800/80 bg-slate-950/60 text-slate-400">
+            <div class="font-semibold">45–59 mL/min</div>
+            <div class="text-[11px] opacity-80 mt-0.5">Mild-Mod / G3a</div>
+          </div>
+          <div id="cgBand30" class="p-3 rounded-xl border border-slate-800/80 bg-slate-950/60 text-slate-400">
+            <div class="font-semibold">30–44 mL/min</div>
+            <div class="text-[11px] opacity-80 mt-0.5">Mod-Severe / G3b</div>
+          </div>
+          <div id="cgBand15" class="p-3 rounded-xl border border-slate-800/80 bg-slate-950/60 text-slate-400">
+            <div class="font-semibold">15–29 mL/min</div>
+            <div class="text-[11px] opacity-80 mt-0.5">Severely reduced / G4</div>
+          </div>
+          <div id="cgBand0" class="p-3 rounded-xl border border-slate-800/80 bg-slate-950/60 text-slate-400">
+            <div class="font-semibold">&lt;15 mL/min</div>
+            <div class="text-[11px] opacity-80 mt-0.5">Kidney failure / G5</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PANEL 3: MODIFIED CENTOR (McISAAC)                        -->
+    <!-- ========================================================= -->
+    <div id="panel-centor" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <section class="lg:col-span-7 card-surface rounded-2xl p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Modified Centor (McIsaac) Criteria</h2>
+          <button id="centorClearBtn" type="button" class="text-xs text-slate-400 hover:text-sky-400 font-medium">Clear</button>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between mb-3">
+          <span class="text-xs text-slate-300">Age Adjustment (from Shared Age: 3–14: +1, 15–44: 0, &ge;45: &minus;1)</span>
+          <span id="centorAgeBadge" class="text-xs font-mono font-semibold text-sky-300">-1</span>
+        </div>
+
+        <div id="centorChecklist" class="space-y-2"></div>
+
+        <div class="pt-4 mt-4 border-t border-slate-800/80">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-medium text-slate-400">Modified Centor Assessment String</span>
+            <button type="button" data-copy-target="centorExportBox" class="copy-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-xs font-medium text-sky-300 transition-colors">Copy</button>
+          </div>
+          <div id="centorExportBox" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs font-mono text-slate-300 select-all break-all">CENTOR|55|0000</div>
+        </div>
+      </section>
+
+      <section class="lg:col-span-5 card-surface rounded-2xl p-5 sm:p-6">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Modified Centor Score</span>
+        <div class="flex items-baseline gap-3 mt-1.5">
+          <span id="centorScoreMain" class="text-5xl sm:text-6xl font-bold tracking-tight text-white tabular-nums">-1</span>
+          <span class="text-sm text-slate-400">pts (range &minus;1 to 5)</span>
+          <span id="centorTierBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-wide border">1%–2.5% GAS</span>
+        </div>
+
+        <div class="mt-4 p-3.5 rounded-xl bg-slate-950/75 border border-slate-800/80 flex items-center justify-between gap-3">
+          <span class="text-xs text-slate-400">Suggestion</span>
+          <span id="centorSuggestion" class="px-2.5 py-1 rounded-full text-xs font-semibold border bg-emerald-500/15 text-emerald-300 border-emerald-500/40">Antibiotics may not be required</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-2 mt-4 text-xs">
+          <div id="centorBand0" class="px-3 py-2 rounded-lg border border-slate-800/80 bg-slate-950/60 flex justify-between text-slate-400"><span>&le;0 pts</span><span>1%–2.5% GAS Probability</span></div>
+          <div id="centorBand1" class="px-3 py-2 rounded-lg border border-slate-800/80 bg-slate-950/60 flex justify-between text-slate-400"><span>1 pt</span><span>5%–10% GAS Probability</span></div>
+          <div id="centorBand2" class="px-3 py-2 rounded-lg border border-slate-800/80 bg-slate-950/60 flex justify-between text-slate-400"><span>2 pts</span><span>11%–17% GAS Probability</span></div>
+          <div id="centorBand3" class="px-3 py-2 rounded-lg border border-slate-800/80 bg-slate-950/60 flex justify-between text-slate-400"><span>3 pts</span><span>28%–35% GAS Probability</span></div>
+          <div id="centorBand4" class="px-3 py-2 rounded-lg border border-slate-800/80 bg-slate-950/60 flex justify-between text-slate-400"><span>4–5 pts</span><span>51%–53% GAS Probability</span></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PANEL 4: PREGNANCY GESTATIONAL AGE                        -->
+    <!-- ========================================================= -->
+    <div id="panel-ga" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <section class="lg:col-span-5 card-surface rounded-2xl p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Gestational Age Dating</h2>
+          <span class="text-[11px] text-slate-500">Assumes 28-day cycle</span>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1.5">Dating Method</label>
+            <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-950/80 border border-slate-800">
+              <button id="gaModeLmp" type="button" class="py-2 rounded-lg text-xs font-semibold transition-all bg-sky-500/20 text-sky-300 border border-sky-500/40">LMP</button>
+              <button id="gaModeUsg" type="button" class="py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent">USG Dating</button>
+              <button id="gaModeEdd" type="button" class="py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent">Known EDD</button>
+            </div>
+          </div>
+
+          <!-- LMP Input -->
+          <div id="gaLmpGroup">
+            <label for="gaLmpInput" class="block text-xs font-medium text-slate-400 mb-1.5">First Day of Last Menstrual Period (LMP)</label>
+            <input id="gaLmpInput" type="date" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-medium text-white tabular-nums focus:outline-none focus:border-sky-500 [color-scheme:dark]" />
+            <p class="text-[11px] text-slate-500 mt-1.5">Fixed 28-day cycle assumption (EDD = LMP + 280 days).</p>
+          </div>
+
+          <!-- USG Input -->
+          <div id="gaUsgGroup" class="hidden space-y-3">
+            <div>
+              <label for="gaUsgDateInput" class="block text-xs font-medium text-slate-400 mb-1.5">Ultrasound Scan Date</label>
+              <input id="gaUsgDateInput" type="date" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-medium text-white tabular-nums focus:outline-none focus:border-sky-500 [color-scheme:dark]" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="gaUsgWeeksInput" class="block text-xs font-medium text-slate-400 mb-1.5">GA Weeks at Scan</label>
+                <input id="gaUsgWeeksInput" type="number" min="4" max="42" step="1" value="12" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-medium text-white tabular-nums focus:outline-none focus:border-sky-500" />
+              </div>
+              <div>
+                <label for="gaUsgDaysInput" class="block text-xs font-medium text-slate-400 mb-1.5">GA Days at Scan</label>
+                <input id="gaUsgDaysInput" type="number" min="0" max="6" step="1" value="0" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-medium text-white tabular-nums focus:outline-none focus:border-sky-500" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Known EDD Input -->
+          <div id="gaEddGroup" class="hidden">
+            <label for="gaEddInput" class="block text-xs font-medium text-slate-400 mb-1.5">Estimated Due Date (EDD)</label>
+            <input id="gaEddInput" type="date" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-medium text-white tabular-nums focus:outline-none focus:border-sky-500 [color-scheme:dark]" />
+          </div>
+
+          <!-- As-of Reference Date -->
+          <div class="pt-3 border-t border-slate-800/80">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="gaAsOfInput" class="text-xs font-medium text-slate-400">Calculate As Of Date</label>
+              <button id="gaTodayBtn" type="button" class="text-[11px] font-medium text-sky-400 hover:text-sky-300">Today</button>
+            </div>
+            <input id="gaAsOfInput" type="date" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-medium text-white tabular-nums focus:outline-none focus:border-sky-500 [color-scheme:dark]" />
+          </div>
+        </div>
+      </section>
+
+      <section class="lg:col-span-7 card-surface rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Gestational Age</span>
+            <div class="flex items-baseline gap-3 mt-1.5">
+              <span id="gaScoreMain" class="text-5xl sm:text-6xl font-bold tracking-tight text-white tabular-nums">12w 0d</span>
+              <span id="gaTrimesterBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-wide border bg-sky-500/15 text-sky-300 border-sky-500/40">1st Trimester</span>
+            </div>
+          </div>
+
+          <div class="px-4 py-3 rounded-xl bg-slate-950/70 border border-slate-800/80 sm:text-right">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Estimated Due Date (EDD)</div>
+            <div id="gaEddReadout" class="text-lg font-semibold text-white tabular-nums mt-0.5">—</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 mt-6 text-center text-xs">
+          <div id="gaTri1" class="p-3 rounded-xl border border-slate-800/80 bg-slate-950/60 text-slate-400">
+            <div class="font-semibold">1st Trimester</div>
+            <div class="text-[11px] opacity-80 mt-0.5">&lt;14w 0d</div>
+          </div>
+          <div id="gaTri2" class="p-3 rounded-xl border border-slate-800/80 bg-slate-950/60 text-slate-400">
+            <div class="font-semibold">2nd Trimester</div>
+            <div class="text-[11px] opacity-80 mt-0.5">14w 0d – 27w 6d</div>
+          </div>
+          <div id="gaTri3" class="p-3 rounded-xl border border-slate-800/80 bg-slate-950/60 text-slate-400">
+            <div class="font-semibold">3rd Trimester</div>
+            <div class="text-[11px] opacity-80 mt-0.5">&ge;28w 0d</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PANEL 5: WELLS' CRITERIA (DVT)                            -->
+    <!-- ========================================================= -->
+    <div id="panel-wdvt" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <section class="lg:col-span-7 card-surface rounded-2xl p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Wells' DVT Clinical Criteria</h2>
+          <button id="wdvtClearBtn" type="button" class="text-xs text-slate-400 hover:text-sky-400 font-medium">Clear</button>
+        </div>
+
+        <div id="wdvtChecklist" class="space-y-2"></div>
+
+        <div class="pt-4 mt-4 border-t border-slate-800/80">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-medium text-slate-400">Wells' DVT Assessment String</span>
+            <button type="button" data-copy-target="wdvtExportBox" class="copy-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-xs font-medium text-sky-300 transition-colors">Copy</button>
+          </div>
+          <div id="wdvtExportBox" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs font-mono text-slate-300 select-all break-all">WDVT|0000000000</div>
+        </div>
+      </section>
+
+      <section class="lg:col-span-5 card-surface rounded-2xl p-5 sm:p-6">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Wells' DVT Score</span>
+        <div class="flex items-baseline gap-3 mt-1.5">
+          <span id="wdvtScoreMain" class="text-5xl sm:text-6xl font-bold tracking-tight text-white tabular-nums">0</span>
+          <span class="text-sm text-slate-400">pts (range &minus;2 to 9)</span>
+        </div>
+
+        <div class="mt-5 space-y-3">
+          <div class="p-3.5 rounded-xl bg-slate-950/75 border border-slate-800/80 flex items-center justify-between">
+            <span class="text-xs text-slate-400">Two-Level (NICE NG158)</span>
+            <span id="wdvtTwoTier" class="px-2.5 py-1 rounded-full text-xs font-semibold border">DVT Unlikely (&le;1)</span>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-950/75 border border-slate-800/80 flex items-center justify-between">
+            <span class="text-xs text-slate-400">Three-Level Probability</span>
+            <span id="wdvtThreeTier" class="px-2.5 py-1 rounded-full text-xs font-semibold border">Low (&le;0)</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PANEL 4: PHQ-9                                            -->
+    <!-- ========================================================= -->
+    <div id="panel-phq9" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <section class="lg:col-span-7 card-surface rounded-2xl p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-1">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">PHQ-9 Depression Questionnaire</h2>
+          <button id="phq9ClearBtn" type="button" class="text-xs text-slate-400 hover:text-sky-400 font-medium">Clear</button>
+        </div>
+        <p class="text-xs text-slate-400 mb-4">Over the last 2 weeks, how often have you been bothered by any of the following problems?</p>
+
+        <div id="phq9List" class="space-y-3"></div>
+
+        <div class="pt-4 mt-4 border-t border-slate-800/80">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-medium text-slate-400">PHQ-9 Assessment String</span>
+            <button type="button" data-copy-target="phq9ExportBox" class="copy-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-xs font-medium text-sky-300 transition-colors">Copy</button>
+          </div>
+          <div id="phq9ExportBox" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs font-mono text-slate-300 select-all break-all">PHQ9|000000000</div>
+        </div>
+      </section>
+
+      <section class="lg:col-span-5 card-surface rounded-2xl p-5 sm:p-6">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">PHQ-9 Total Score</span>
+        <div class="flex items-baseline gap-3 mt-1.5">
+          <span id="phq9ScoreMain" class="text-5xl sm:text-6xl font-bold tracking-tight text-white tabular-nums">0</span>
+          <span class="text-sm text-slate-400">/ 27</span>
+          <span id="phq9TierBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-wide border">None–Minimal (0–4)</span>
+        </div>
+
+        <div class="mt-4 p-3 rounded-xl bg-slate-950/75 border border-slate-800/80 flex items-center justify-between">
+          <span class="text-xs text-slate-400">Item 9 (Self-harm thoughts)</span>
+          <span id="phq9Item9Badge" class="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold border bg-slate-800/80 border-slate-700 text-slate-300">0</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-2 mt-4 text-xs">
+          <div id="phqBand0" class="px-3 py-2 rounded-lg border border-slate-800/80 bg-slate-950/60 flex justify-between text-slate-400"><span>0–4</span><span>None–Minimal</span></div>
+          <div id="phqBand5" class="px-3 py-2 rounded-lg border border-slate-800/80 bg-slate-950/60 flex justify-between text-slate-400"><span>5–9</span><span>Mild</span></div>
+          <div id="phqBand10" class="px-3 py-2 rounded-lg border border-slate-800/80 bg-slate-950/60 flex justify-between text-slate-400"><span>10–14</span><span>Moderate</span></div>
+          <div id="phqBand15" class="px-3 py-2 rounded-lg border border-slate-800/80 bg-slate-950/60 flex justify-between text-slate-400"><span>15–19</span><span>Moderately Severe</span></div>
+          <div id="phqBand20" class="px-3 py-2 rounded-lg border border-slate-800/80 bg-slate-950/60 flex justify-between text-slate-400"><span>20–27</span><span>Severe</span></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PANEL 5: GAD-7                                            -->
+    <!-- ========================================================= -->
+    <div id="panel-gad7" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <section class="lg:col-span-7 card-surface rounded-2xl p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-1">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">GAD-7 Anxiety Questionnaire</h2>
+          <button id="gad7ClearBtn" type="button" class="text-xs text-slate-400 hover:text-sky-400 font-medium">Clear</button>
+        </div>
+        <p class="text-xs text-slate-400 mb-4">Over the last 2 weeks, how often have you been bothered by the following problems?</p>
+
+        <div id="gad7List" class="space-y-3"></div>
+
+        <div class="pt-4 mt-4 border-t border-slate-800/80">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-medium text-slate-400">GAD-7 Assessment String</span>
+            <button type="button" data-copy-target="gad7ExportBox" class="copy-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-xs font-medium text-sky-300 transition-colors">Copy</button>
+          </div>
+          <div id="gad7ExportBox" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs font-mono text-slate-300 select-all break-all">GAD7|0000000</div>
+        </div>
+      </section>
+
+      <section class="lg:col-span-5 card-surface rounded-2xl p-5 sm:p-6">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">GAD-7 Total Score</span>
+        <div class="flex items-baseline gap-3 mt-1.5">
+          <span id="gad7ScoreMain" class="text-5xl sm:text-6xl font-bold tracking-tight text-white tabular-nums">0</span>
+          <span class="text-sm text-slate-400">/ 21</span>
+          <span id="gad7TierBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-wide border">Minimal (0–4)</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-2 mt-5 text-xs">
+          <div id="gadBand0" class="px-3 py-2 rounded-lg border border-slate-800/80 bg-slate-950/60 flex justify-between text-slate-400"><span>0–4</span><span>Minimal Anxiety</span></div>
+          <div id="gadBand5" class="px-3 py-2 rounded-lg border border-slate-800/80 bg-slate-950/60 flex justify-between text-slate-400"><span>5–9</span><span>Mild Anxiety</span></div>
+          <div id="gadBand10" class="px-3 py-2 rounded-lg border border-slate-800/80 bg-slate-950/60 flex justify-between text-slate-400"><span>10–14</span><span>Moderate Anxiety</span></div>
+          <div id="gadBand15" class="px-3 py-2 rounded-lg border border-slate-800/80 bg-slate-950/60 flex justify-between text-slate-400"><span>15–21</span><span>Severe Anxiety</span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================
+      // 1. SHARED & PER-CALCULATOR STATE
+      // =========================================================
+      const state = {
+        activeTab: 'jbs2',
+        shared: {
+          sex: 'M',
+          age: 55,
+        },
+        jbs2: {
+          sbp: 142,
+          tc: 5.8,
+          hdl: 1.2,
+          smoker: 1,
+          dm: 0,
+        },
+        cg: {
+          weight: 75,
+          creat: 95,
+        },
+        centor: [0, 0, 0, 0],
+        ga: {
+          mode: 'lmp',
+          lmp: '',
+          usgDate: '',
+          usgWeeks: 12,
+          usgDays: 0,
+          edd: '',
+          asOf: '',
+        },
+        wdvt: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        phq9: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+        gad7: [0, 0, 0, 0, 0, 0, 0],
+      };
+
+      // =========================================================
+      // 2. CLINICAL DEFINITIONS
+      // =========================================================
+      const CENTOR_ITEMS = [
+        { label: 'Tonsillar exudate or swelling', pts: 1 },
+        { label: 'Tender / swollen anterior cervical lymph nodes', pts: 1 },
+        { label: 'History of fever (>38°C)', pts: 1 },
+        { label: 'Absence of cough', pts: 1 },
+      ];
+
+      const WDVT_ITEMS = [
+        { label: 'Active cancer (treatment within 6 months or palliative)', pts: 1 },
+        { label: 'Paralysis, paresis, or recent plaster immobilisation of lower limb', pts: 1 },
+        { label: 'Recently bedridden ≥3 days or major surgery within 12 weeks', pts: 1 },
+        { label: 'Localised tenderness along the deep venous system', pts: 1 },
+        { label: 'Entire leg swollen', pts: 1 },
+        { label: 'Calf swelling ≥3 cm larger than asymptomatic leg', pts: 1 },
+        { label: 'Pitting oedema confined to the symptomatic leg', pts: 1 },
+        { label: 'Collateral superficial veins (non-varicose)', pts: 1 },
+        { label: 'Previously documented DVT', pts: 1 },
+        { label: 'Alternative diagnosis at least as likely as DVT', pts: -2 },
+      ];
+
+      const PHQ9_ITEMS = [
+        '1. Little interest or pleasure in doing things',
+        '2. Feeling down, depressed, or hopeless',
+        '3. Trouble falling or staying asleep, or sleeping too much',
+        '4. Feeling tired or having little energy',
+        '5. Poor appetite or overeating',
+        '6. Feeling bad about yourself — or that you are a failure or have let yourself or your family down',
+        '7. Trouble concentrating on things, such as reading or watching television',
+        '8. Moving or speaking so slowly that other people could have noticed — or being fidgety or restless',
+        '9. Thoughts that you would be better off dead, or of hurting yourself in some way',
+      ];
+
+      const GAD7_ITEMS = [
+        '1. Feeling nervous, anxious, or on edge',
+        '2. Not being able to stop or control worrying',
+        '3. Worrying too much about different things',
+        '4. Trouble relaxing',
+        '5. Being so restless that it is hard to sit still',
+        '6. Becoming easily annoyed or irritable',
+        '7. Feeling afraid, as if something awful might happen',
+      ];
+
+      const FREQ_OPTIONS = [
+        { val: 0, label: '0 · Not at all' },
+        { val: 1, label: '1 · Several days' },
+        { val: 2, label: '2 · >Half the days' },
+        { val: 3, label: '3 · Nearly every day' },
+      ];
+
+      // =========================================================
+      // 3. JBS2 FRAMINGHAM ANDERSON (1991) EQUATIONS
+      // =========================================================
+      const EQ_CHD = {
+        b0: 15.5305, bFemale: 28.4441, bLnAge: -1.4792, bLnAgeFemale: -14.4588,
+        bLnAge2Female: 1.8515, bLnSbp: -0.9119, bSmoker: -0.2767, bLnRatio: -0.7181,
+        bDm: -0.1759, bFemaleDm: -0.1999, theta0: 0.9145, theta1: -0.2784,
+      };
+      const EQ_STROKE = {
+        b0: 26.5116, bFemale: 0.2019, bLnAge: -2.3741, bLnAgeFemale: 0,
+        bLnAge2Female: 0, bLnSbp: -2.4643, bSmoker: -0.3914, bLnRatio: -0.0229,
+        bDm: -0.3087, bFemaleDm: -0.2627, theta0: -0.4312, theta1: 0,
+      };
+
+      function computeAndersonComponent(p, eq) {
+        const female = p.sex === 'F' ? 1 : 0;
+        const lnAge = Math.log(Math.max(p.age, 1));
+        const lnSbp = Math.log(Math.max(p.sbp, 1));
+        const lnRatio = Math.log(Math.max(p.tc / Math.max(p.hdl, 0.1), 0.1));
+        const mu = eq.b0
+          + eq.bFemale * female
+          + eq.bLnAge * lnAge
+          + eq.bLnAgeFemale * (female ? lnAge : 0)
+          + eq.bLnAge2Female * (female ? lnAge * lnAge : 0)
+          + eq.bLnSbp * lnSbp
+          + eq.bSmoker * (p.smoker ? 1 : 0)
+          + eq.bLnRatio * lnRatio
+          + eq.bDm * (p.dm ? 1 : 0)
+          + eq.bFemaleDm * (female && p.dm ? 1 : 0);
+        const sigma = Math.exp(eq.theta0 + mu * eq.theta1);
+        const u = (Math.log(10) - mu) / sigma;
+        return Math.min(Math.max((1 - Math.exp(-Math.exp(u))) * 100, 0), 100);
+      }
+
+      // =========================================================
+      // 4. DOM HELPERS
+      // =========================================================
+      const $ = (id) => document.getElementById(id);
+
+      function showToast(msg, isError = false) {
+        const banner = $('toastBanner');
+        $('toastText').textContent = msg;
+        banner.className = isError
+          ? 'mb-5 px-4 py-2.5 rounded-lg border text-xs font-medium flex items-center justify-between bg-rose-500/10 border-rose-500/40 text-rose-200'
+          : 'mb-5 px-4 py-2.5 rounded-lg border text-xs font-medium flex items-center justify-between bg-sky-500/10 border-sky-500/40 text-sky-200';
+        banner.classList.remove('hidden');
+      }
+
+      function setBtnActive(btn, active, pad = 'py-2') {
+        btn.className = active
+          ? `${pad} rounded-lg text-xs font-semibold transition-all bg-sky-500/20 text-sky-300 border border-sky-500/40`
+          : `${pad} rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent`;
+      }
+
+      function renderBinaryChecklist(containerId, items, getChecked, onToggle) {
+        const container = $(containerId);
+        container.innerHTML = '';
+        items.forEach((item, idx) => {
+          const checked = getChecked(item, idx);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = checked
+            ? 'w-full text-left px-3.5 py-2.5 rounded-xl border transition-all flex items-center justify-between gap-3 bg-sky-500/15 border-sky-500/45 text-slate-100'
+            : 'w-full text-left px-3.5 py-2.5 rounded-xl border transition-all flex items-center justify-between gap-3 bg-slate-950/60 border-slate-800/80 text-slate-300 hover:border-slate-700';
+
+          const left = document.createElement('div');
+          left.className = 'flex items-center gap-2.5';
+
+          const box = document.createElement('span');
+          box.className = checked
+            ? 'w-4 h-4 rounded flex items-center justify-center bg-sky-500 text-slate-950 text-[10px] font-bold shrink-0'
+            : 'w-4 h-4 rounded border border-slate-600 shrink-0';
+          if (checked) box.textContent = '✓';
+
+          const txt = document.createElement('span');
+          txt.className = 'text-xs font-medium';
+          txt.textContent = item.label;
+
+          left.appendChild(box);
+          left.appendChild(txt);
+
+          const pts = document.createElement('span');
+          const sign = item.pts > 0 ? '+' : '';
+          pts.className = checked
+            ? 'text-xs font-mono font-semibold text-sky-300 shrink-0'
+            : 'text-xs font-mono text-slate-500 shrink-0';
+          pts.textContent = `${sign}${item.pts}`;
+
+          btn.appendChild(left);
+          btn.appendChild(pts);
+          btn.addEventListener('click', () => onToggle(item, idx));
+          container.appendChild(btn);
+        });
+      }
+
+      function renderLikertList(containerId, questions, values, onSelect) {
+        const container = $(containerId);
+        container.innerHTML = '';
+        questions.forEach((q, idx) => {
+          const card = document.createElement('div');
+          card.className = 'p-3 rounded-xl bg-slate-950/65 border border-slate-800/80';
+
+          const title = document.createElement('div');
+          title.className = 'text-xs font-medium text-slate-200 mb-2';
+          title.textContent = q;
+          card.appendChild(title);
+
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-2 sm:grid-cols-4 gap-1.5';
+
+          FREQ_OPTIONS.forEach((opt) => {
+            const active = values[idx] === opt.val;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = active
+              ? 'py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all bg-sky-500/20 text-sky-300 border border-sky-500/45'
+              : 'py-1.5 px-2 rounded-lg text-[11px] font-medium transition-all bg-slate-900/70 text-slate-400 hover:text-slate-200 border border-slate-800';
+            btn.textContent = opt.label;
+            btn.addEventListener('click', () => onSelect(idx, opt.val));
+            grid.appendChild(btn);
+          });
+
+          card.appendChild(grid);
+          container.appendChild(card);
+        });
+      }
+
+      // =========================================================
+      // 5. TAB SWITCHING
+      // =========================================================
+      function switchTab(tabKey) {
+        state.activeTab = tabKey;
+        document.querySelectorAll('[data-tab]').forEach((btn) => {
+          const active = btn.dataset.tab === tabKey;
+          btn.className = active
+            ? 'px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all bg-sky-500/20 text-sky-300 border border-sky-500/40'
+            : 'px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent';
+        });
+        document.querySelectorAll('.tab-panel').forEach((panel) => {
+          panel.classList.toggle('hidden', panel.id !== `panel-${tabKey}`);
+        });
+      }
+
+      // =========================================================
+      // 6. RENDER ALL CALCULATORS
+      // =========================================================
+      function renderShared() {
+        setBtnActive($('sharedSexM'), state.shared.sex === 'M', 'py-1.5');
+        setBtnActive($('sharedSexF'), state.shared.sex === 'F', 'py-1.5');
+        if (document.activeElement !== $('sharedAgeInput')) {
+          $('sharedAgeInput').value = state.shared.age;
+        }
+      }
+
+      function renderJbs2() {
+        const age = Math.max(state.shared.age || 55, 18);
+        const sbp = Math.max(state.jbs2.sbp || 120, 50);
+        const tc = Math.max(state.jbs2.tc || 5.0, 0.5);
+        const hdl = Math.max(state.jbs2.hdl || 1.2, 0.2);
+
+        $('jbsRatioReadout').textContent = (tc / hdl).toFixed(2);
+        setBtnActive($('jbsSmokeNoBtn'), state.jbs2.smoker === 0);
+        setBtnActive($('jbsSmokeYesBtn'), state.jbs2.smoker === 1);
+        setBtnActive($('jbsDmNoBtn'), state.jbs2.dm === 0);
+        setBtnActive($('jbsDmYesBtn'), state.jbs2.dm === 1);
+
+        const p = { sex: state.shared.sex, age, sbp, tc, hdl, smoker: state.jbs2.smoker, dm: state.jbs2.dm };
+        const chd = computeAndersonComponent(p, EQ_CHD);
+        const stroke = computeAndersonComponent(p, EQ_STROKE);
+        const total = Math.min(chd + stroke, 100);
+
+        $('jbsScoreMain').textContent = total.toFixed(1) + '%';
+        $('jbsChdVal').textContent = chd.toFixed(1) + '%';
+        $('jbsStrokeVal').textContent = stroke.toFixed(1) + '%';
+
+        let tierText = '>20% (High)';
+        let badgeCls = 'bg-rose-500/15 text-rose-300 border-rose-500/40';
+        let key = 'high';
+        if (total < 10) {
+          tierText = '<10% (Low)';
+          badgeCls = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+          key = 'low';
+        } else if (total <= 20) {
+          tierText = '10–20% (Moderate)';
+          badgeCls = 'bg-amber-500/15 text-amber-300 border-amber-500/40';
+          key = 'mod';
+        }
+
+        $('jbsTierBadge').textContent = tierText;
+        $('jbsTierBadge').className = `inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-wide border ${badgeCls}`;
+        $('jbsMarker').style.left = Math.min(Math.max((total / 40) * 100, 1.5), 98.5).toFixed(1) + '%';
+
+        const defCell = 'py-1 rounded-md border border-slate-800/80 text-slate-500';
+        $('jbsCellLow').className = key === 'low' ? 'py-1 rounded-md border bg-emerald-500/20 border-emerald-500/50 text-emerald-200 font-semibold' : defCell;
+        $('jbsCellMod').className = key === 'mod' ? 'py-1 rounded-md border bg-amber-500/20 border-amber-500/50 text-amber-200 font-semibold' : defCell;
+        $('jbsCellHigh').className = key === 'high' ? 'py-1 rounded-md border bg-rose-500/20 border-rose-500/50 text-rose-200 font-semibold' : defCell;
+
+        $('jbsExportBox').textContent = `JBS2|${state.shared.sex}|${Math.round(age)}|${Math.round(sbp)}|${tc.toFixed(1)}|${hdl.toFixed(1)}|${state.jbs2.smoker}|${state.jbs2.dm}`;
+      }
+
+      function renderCg() {
+        const age = Math.min(Math.max(state.shared.age || 55, 16), 120);
+        const wt = Math.max(state.cg.weight || 75, 10);
+        const cr = Math.max(state.cg.creat || 95, 10);
+        const constant = state.shared.sex === 'M' ? 1.23 : 1.04;
+        const crcl = Math.max(((140 - age) * wt * constant) / cr, 0);
+
+        $('cgConstReadout').textContent = `${constant.toFixed(2)} (${state.shared.sex === 'M' ? 'Male' : 'Female'})`;
+        $('cgScoreMain').textContent = crcl.toFixed(1);
+
+        let badgeText = '≥90 mL/min';
+        let badgeCls = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+        let activeBand = 'cgBand90';
+        if (crcl < 15) {
+          badgeText = '<15 mL/min'; badgeCls = 'bg-rose-500/15 text-rose-300 border-rose-500/40'; activeBand = 'cgBand0';
+        } else if (crcl < 30) {
+          badgeText = '15–29 mL/min'; badgeCls = 'bg-rose-500/15 text-rose-300 border-rose-500/40'; activeBand = 'cgBand15';
+        } else if (crcl < 45) {
+          badgeText = '30–44 mL/min'; badgeCls = 'bg-amber-500/15 text-amber-300 border-amber-500/40'; activeBand = 'cgBand30';
+        } else if (crcl < 60) {
+          badgeText = '45–59 mL/min'; badgeCls = 'bg-amber-500/15 text-amber-300 border-amber-500/40'; activeBand = 'cgBand45';
+        } else if (crcl < 90) {
+          badgeText = '60–89 mL/min'; badgeCls = 'bg-sky-500/15 text-sky-300 border-sky-500/40'; activeBand = 'cgBand60';
+        }
+        $('cgTierBadge').textContent = badgeText;
+        $('cgTierBadge').className = `inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-wide border ${badgeCls}`;
+
+        ['cgBand90', 'cgBand60', 'cgBand45', 'cgBand30', 'cgBand15', 'cgBand0'].forEach((id) => {
+          $(id).className = id === activeBand
+            ? 'p-3 rounded-xl border bg-sky-500/15 border-sky-500/50 text-sky-200'
+            : 'p-3 rounded-xl border border-slate-800/80 bg-slate-950/60 text-slate-400';
+        });
+
+        $('cgExportBox').textContent = `CG|${state.shared.sex}|${Math.round(age)}|${wt.toFixed(1)}|${Math.round(cr)}`;
+      }
+
+      function renderCentor() {
+        const age = state.shared.age || 55;
+        const ageAdj = age <= 14 ? 1 : age >= 45 ? -1 : 0;
+        const ageBadge = $('centorAgeBadge');
+        ageBadge.textContent = ageAdj > 0 ? '+1' : String(ageAdj);
+        ageBadge.className = ageAdj > 0
+          ? 'text-xs font-mono font-semibold text-sky-300'
+          : ageAdj < 0
+            ? 'text-xs font-mono font-semibold text-amber-300'
+            : 'text-xs font-mono font-semibold text-slate-400';
+
+        renderBinaryChecklist(
+          'centorChecklist',
+          CENTOR_ITEMS,
+          (_, idx) => state.centor[idx] === 1,
+          (_, idx) => { state.centor[idx] = state.centor[idx] ? 0 : 1; renderCentor(); }
+        );
+
+        const clinPts = state.centor.reduce((a, b) => a + b, 0);
+        const total = clinPts + ageAdj;
+        $('centorScoreMain').textContent = total;
+
+        let text = '1%–2.5% GAS';
+        let cls = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+        let band = 'centorBand0';
+        if (total >= 4) {
+          text = '51%–53% GAS'; cls = 'bg-rose-500/15 text-rose-300 border-rose-500/40'; band = 'centorBand4';
+        } else if (total === 3) {
+          text = '28%–35% GAS'; cls = 'bg-amber-500/15 text-amber-300 border-amber-500/40'; band = 'centorBand3';
+        } else if (total === 2) {
+          text = '11%–17% GAS'; cls = 'bg-amber-500/15 text-amber-300 border-amber-500/40'; band = 'centorBand2';
+        } else if (total === 1) {
+          text = '5%–10% GAS'; cls = 'bg-sky-500/15 text-sky-300 border-sky-500/40'; band = 'centorBand1';
+        }
+
+        $('centorTierBadge').textContent = text;
+        $('centorTierBadge').className = `inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-wide border ${cls}`;
+
+        const sugEl = $('centorSuggestion');
+        if (total >= 4) {
+          sugEl.textContent = 'Consider antibiotics';
+          sugEl.className = 'px-2.5 py-1 rounded-full text-xs font-semibold border bg-rose-500/15 text-rose-300 border-rose-500/40';
+        } else if (total === 3) {
+          sugEl.textContent = 'May consider antibiotics';
+          sugEl.className = 'px-2.5 py-1 rounded-full text-xs font-semibold border bg-amber-500/15 text-amber-300 border-amber-500/40';
+        } else {
+          sugEl.textContent = 'Antibiotics may not be required';
+          sugEl.className = 'px-2.5 py-1 rounded-full text-xs font-semibold border bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+        }
+
+        ['centorBand0', 'centorBand1', 'centorBand2', 'centorBand3', 'centorBand4'].forEach((id) => {
+          $(id).className = id === band
+            ? 'px-3 py-2 rounded-lg border bg-sky-500/15 border-sky-500/50 flex justify-between text-sky-200 font-semibold'
+            : 'px-3 py-2 rounded-lg border border-slate-800/80 bg-slate-950/60 flex justify-between text-slate-400';
+        });
+
+        $('centorExportBox').textContent = `CENTOR|${Math.round(age)}|${state.centor.join('')}`;
+      }
+
+      function toIsoDate(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function parseIsoDate(str) {
+        if (!str || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
+        const [y, m, d] = str.split('-').map(Number);
+        return new Date(Date.UTC(y, m - 1, d));
+      }
+
+      function addUtcDays(dateUtc, days) {
+        return new Date(dateUtc.getTime() + days * 86400000);
+      }
+
+      function formatUtcDisplay(dateUtc) {
+        return dateUtc.toLocaleDateString('en-GB', {
+          timeZone: 'UTC',
+          weekday: 'short',
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        });
+      }
+
+      function initGaDefaults() {
+        const now = new Date();
+        const todayIso = toIsoDate(now);
+        const todayUtc = parseIsoDate(todayIso);
+        const defaultLmp = addUtcDays(todayUtc, -84).toISOString().slice(0, 10);
+        const defaultEdd = addUtcDays(todayUtc, 196).toISOString().slice(0, 10);
+        state.ga.asOf = todayIso;
+        state.ga.lmp = defaultLmp;
+        state.ga.usgDate = todayIso;
+        state.ga.edd = defaultEdd;
+        $('gaAsOfInput').value = todayIso;
+        $('gaLmpInput').value = defaultLmp;
+        $('gaUsgDateInput').value = todayIso;
+        $('gaEddInput').value = defaultEdd;
+      }
+
+      function renderGa() {
+        setBtnActive($('gaModeLmp'), state.ga.mode === 'lmp');
+        setBtnActive($('gaModeUsg'), state.ga.mode === 'usg');
+        setBtnActive($('gaModeEdd'), state.ga.mode === 'edd');
+
+        $('gaLmpGroup').classList.toggle('hidden', state.ga.mode !== 'lmp');
+        $('gaUsgGroup').classList.toggle('hidden', state.ga.mode !== 'usg');
+        $('gaEddGroup').classList.toggle('hidden', state.ga.mode !== 'edd');
+
+        const asOfUtc = parseIsoDate(state.ga.asOf);
+        let lmpUtc = null;
+        let eddUtc = null;
+
+        if (state.ga.mode === 'lmp') {
+          lmpUtc = parseIsoDate(state.ga.lmp);
+          if (lmpUtc) eddUtc = addUtcDays(lmpUtc, 280);
+        } else if (state.ga.mode === 'usg') {
+          const scanUtc = parseIsoDate(state.ga.usgDate);
+          const w = Number.isFinite(state.ga.usgWeeks) ? state.ga.usgWeeks : 12;
+          const d = Number.isFinite(state.ga.usgDays) ? state.ga.usgDays : 0;
+          if (scanUtc) {
+            const scanGaDays = w * 7 + d;
+            lmpUtc = addUtcDays(scanUtc, -scanGaDays);
+            eddUtc = addUtcDays(lmpUtc, 280);
+          }
+        } else if (state.ga.mode === 'edd') {
+          eddUtc = parseIsoDate(state.ga.edd);
+          if (eddUtc) lmpUtc = addUtcDays(eddUtc, -280);
+        }
+
+        if (!asOfUtc || !lmpUtc || !eddUtc) {
+          $('gaScoreMain').textContent = '—';
+          $('gaEddReadout').textContent = '—';
+          $('gaTrimesterBadge').textContent = 'Enter date';
+          return;
+        }
+
+        const totalDays = Math.round((asOfUtc.getTime() - lmpUtc.getTime()) / 86400000);
+        $('gaEddReadout').textContent = formatUtcDisplay(eddUtc);
+
+        const badge = $('gaTrimesterBadge');
+        let activeTri = null;
+
+        if (totalDays < 0) {
+          $('gaScoreMain').textContent = `${totalDays}d`;
+          badge.textContent = 'Before LMP';
+          badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-wide border bg-slate-800 text-slate-300 border-slate-700';
+        } else {
+          const wks = Math.floor(totalDays / 7);
+          const days = totalDays % 7;
+          $('gaScoreMain').textContent = `${wks}w ${days}d`;
+
+          if (wks < 14) {
+            badge.textContent = '1st Trimester';
+            badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-wide border bg-sky-500/15 text-sky-300 border-sky-500/40';
+            activeTri = 'gaTri1';
+          } else if (wks < 28) {
+            badge.textContent = '2nd Trimester';
+            badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-wide border bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+            activeTri = 'gaTri2';
+          } else if (wks < 42) {
+            badge.textContent = '3rd Trimester';
+            badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-wide border bg-amber-500/15 text-amber-300 border-amber-500/40';
+            activeTri = 'gaTri3';
+          } else {
+            badge.textContent = 'Post-term (≥42w)';
+            badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-wide border bg-rose-500/15 text-rose-300 border-rose-500/40';
+            activeTri = 'gaTri3';
+          }
+        }
+
+        ['gaTri1', 'gaTri2', 'gaTri3'].forEach((id) => {
+          $(id).className = id === activeTri
+            ? 'p-3 rounded-xl border bg-sky-500/15 border-sky-500/50 text-sky-200'
+            : 'p-3 rounded-xl border border-slate-800/80 bg-slate-950/60 text-slate-400';
+        });
+      }
+
+      function renderWdvt() {
+        renderBinaryChecklist(
+          'wdvtChecklist',
+          WDVT_ITEMS,
+          (_, idx) => state.wdvt[idx] === 1,
+          (_, idx) => { state.wdvt[idx] = state.wdvt[idx] ? 0 : 1; renderWdvt(); }
+        );
+        const score = WDVT_ITEMS.reduce((acc, it, idx) => acc + (state.wdvt[idx] ? it.pts : 0), 0);
+        $('wdvtScoreMain').textContent = score;
+
+        const twoTier = $('wdvtTwoTier');
+        if (score >= 2) {
+          twoTier.textContent = 'DVT Likely (≥2)';
+          twoTier.className = 'px-2.5 py-1 rounded-full text-xs font-semibold border bg-rose-500/15 text-rose-300 border-rose-500/40';
+        } else {
+          twoTier.textContent = 'DVT Unlikely (≤1)';
+          twoTier.className = 'px-2.5 py-1 rounded-full text-xs font-semibold border bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+        }
+
+        const threeTier = $('wdvtThreeTier');
+        if (score <= 0) {
+          threeTier.textContent = 'Low (≤0)';
+          threeTier.className = 'px-2.5 py-1 rounded-full text-xs font-semibold border bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+        } else if (score <= 2) {
+          threeTier.textContent = 'Moderate (1–2)';
+          threeTier.className = 'px-2.5 py-1 rounded-full text-xs font-semibold border bg-amber-500/15 text-amber-300 border-amber-500/40';
+        } else {
+          threeTier.textContent = 'High (≥3)';
+          threeTier.className = 'px-2.5 py-1 rounded-full text-xs font-semibold border bg-rose-500/15 text-rose-300 border-rose-500/40';
+        }
+
+        $('wdvtExportBox').textContent = `WDVT|${state.wdvt.join('')}`;
+      }
+
+      function renderPhq9() {
+        renderLikertList('phq9List', PHQ9_ITEMS, state.phq9, (idx, val) => {
+          state.phq9[idx] = val;
+          renderPhq9();
+        });
+        const total = state.phq9.reduce((a, b) => a + b, 0);
+        $('phq9ScoreMain').textContent = total;
+
+        const item9 = state.phq9[8];
+        const i9Badge = $('phq9Item9Badge');
+        i9Badge.textContent = item9 > 0 ? `+${item9} (Positive)` : '0';
+        i9Badge.className = item9 > 0
+          ? 'px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold border bg-rose-500/15 border-rose-500/40 text-rose-300'
+          : 'px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold border bg-slate-800/80 border-slate-700 text-slate-300';
+
+        let text = 'None–Minimal (0–4)';
+        let cls = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+        let band = 'phqBand0';
+        if (total >= 20) {
+          text = 'Severe (20–27)'; cls = 'bg-rose-500/15 text-rose-300 border-rose-500/40'; band = 'phqBand20';
+        } else if (total >= 15) {
+          text = 'Moderately Severe (15–19)'; cls = 'bg-rose-500/15 text-rose-300 border-rose-500/40'; band = 'phqBand15';
+        } else if (total >= 10) {
+          text = 'Moderate (10–14)'; cls = 'bg-amber-500/15 text-amber-300 border-amber-500/40'; band = 'phqBand10';
+        } else if (total >= 5) {
+          text = 'Mild (5–9)'; cls = 'bg-sky-500/15 text-sky-300 border-sky-500/40'; band = 'phqBand5';
+        }
+
+        $('phq9TierBadge').textContent = text;
+        $('phq9TierBadge').className = `inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-wide border ${cls}`;
+
+        ['phqBand0', 'phqBand5', 'phqBand10', 'phqBand15', 'phqBand20'].forEach((id) => {
+          $(id).className = id === band
+            ? 'px-3 py-2 rounded-lg border bg-sky-500/15 border-sky-500/50 flex justify-between text-sky-200 font-semibold'
+            : 'px-3 py-2 rounded-lg border border-slate-800/80 bg-slate-950/60 flex justify-between text-slate-400';
+        });
+
+        $('phq9ExportBox').textContent = `PHQ9|${state.phq9.join('')}`;
+      }
+
+      function renderGad7() {
+        renderLikertList('gad7List', GAD7_ITEMS, state.gad7, (idx, val) => {
+          state.gad7[idx] = val;
+          renderGad7();
+        });
+        const total = state.gad7.reduce((a, b) => a + b, 0);
+        $('gad7ScoreMain').textContent = total;
+
+        let text = 'Minimal (0–4)';
+        let cls = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+        let band = 'gadBand0';
+        if (total >= 15) {
+          text = 'Severe (15–21)'; cls = 'bg-rose-500/15 text-rose-300 border-rose-500/40'; band = 'gadBand15';
+        } else if (total >= 10) {
+          text = 'Moderate (10–14)'; cls = 'bg-amber-500/15 text-amber-300 border-amber-500/40'; band = 'gadBand10';
+        } else if (total >= 5) {
+          text = 'Mild (5–9)'; cls = 'bg-sky-500/15 text-sky-300 border-sky-500/40'; band = 'gadBand5';
+        }
+
+        $('gad7TierBadge').textContent = text;
+        $('gad7TierBadge').className = `inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-wide border ${cls}`;
+
+        ['gadBand0', 'gadBand5', 'gadBand10', 'gadBand15'].forEach((id) => {
+          $(id).className = id === band
+            ? 'px-3 py-2 rounded-lg border bg-sky-500/15 border-sky-500/50 flex justify-between text-sky-200 font-semibold'
+            : 'px-3 py-2 rounded-lg border border-slate-800/80 bg-slate-950/60 flex justify-between text-slate-400';
+        });
+
+        $('gad7ExportBox').textContent = `GAD7|${state.gad7.join('')}`;
+      }
+
+      function renderAll() {
+        renderShared();
+        renderJbs2();
+        renderCg();
+        renderCentor();
+        renderGa();
+        renderWdvt();
+        renderPhq9();
+        renderGad7();
+      }
+
+      // =========================================================
+      // 7. UNIVERSAL STRING PARSER
+      // =========================================================
+      function parseAndLoadString(raw) {
+        const cleaned = (raw || '').trim();
+        if (!cleaned) return false;
+        const parts = cleaned.split('|').map((p) => p.trim());
+        const prefix = parts[0].toUpperCase();
+
+        if (prefix === 'JBS2' && parts.length === 8) {
+          const sex = parts[1].toUpperCase();
+          const age = Number(parts[2]), sbp = Number(parts[3]), tc = Number(parts[4]), hdl = Number(parts[5]);
+          const smoker = Number(parts[6]), dm = Number(parts[7]);
+          if ((sex !== 'M' && sex !== 'F') || !Number.isFinite(age) || !Number.isFinite(sbp) || !Number.isFinite(tc) || !Number.isFinite(hdl) || (smoker !== 0 && smoker !== 1) || (dm !== 0 && dm !== 1)) {
+            showToast('Invalid JBS2 string values.', true); return false;
+          }
+          state.shared = { sex, age };
+          state.jbs2 = { sbp, tc, hdl, smoker, dm };
+          $('jbsSbpInput').value = sbp; $('jbsTcInput').value = tc; $('jbsHdlInput').value = hdl;
+          switchTab('jbs2'); renderAll(); showToast('Loaded JBS2 profile.'); return true;
+        }
+
+        if (prefix === 'CG' && parts.length === 5) {
+          const sex = parts[1].toUpperCase();
+          const age = Number(parts[2]), weight = Number(parts[3]), creat = Number(parts[4]);
+          if ((sex !== 'M' && sex !== 'F') || !Number.isFinite(age) || !Number.isFinite(weight) || !Number.isFinite(creat)) {
+            showToast('Invalid Cockcroft-Gault string values.', true); return false;
+          }
+          state.shared = { sex, age };
+          state.cg = { weight, creat };
+          $('cgWeightInput').value = weight; $('cgCreatInput').value = creat;
+          switchTab('cg'); renderAll(); showToast('Loaded Cockcroft-Gault profile.'); return true;
+        }
+
+        if (prefix === 'CENTOR' && parts.length === 3 && /^[01]{4}$/.test(parts[2])) {
+          const age = Number(parts[1]);
+          if (!Number.isFinite(age)) {
+            showToast('Invalid Modified Centor string values.', true); return false;
+          }
+          state.shared.age = age;
+          state.centor = parts[2].split('').map(Number);
+          switchTab('centor'); renderAll(); showToast('Loaded Modified Centor profile.'); return true;
+        }
+
+        if (prefix === 'WDVT' && parts.length === 2 && /^[01]{10}$/.test(parts[1])) {
+          state.wdvt = parts[1].split('').map(Number);
+          switchTab('wdvt'); renderWdvt(); showToast('Loaded Wells\' DVT checklist.'); return true;
+        }
+
+        if (prefix === 'PHQ9' && parts.length === 2 && /^[0-3]{9}$/.test(parts[1])) {
+          state.phq9 = parts[1].split('').map(Number);
+          switchTab('phq9'); renderPhq9(); showToast('Loaded PHQ-9 responses.'); return true;
+        }
+
+        if (prefix === 'GAD7' && parts.length === 2 && /^[0-3]{7}$/.test(parts[1])) {
+          state.gad7 = parts[1].split('').map(Number);
+          switchTab('gad7'); renderGad7(); showToast('Loaded GAD-7 responses.'); return true;
+        }
+
+        showToast('Unrecognised string format. Expected JBS2|, CG|, CENTOR|, WDVT|, PHQ9|, or GAD7|.', true);
+        return false;
+      }
+
+      // =========================================================
+      // 8. EVENT LISTENERS
+      // =========================================================
+      document.querySelectorAll('[data-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      $('sharedSexM').addEventListener('click', () => { state.shared.sex = 'M'; renderAll(); });
+      $('sharedSexF').addEventListener('click', () => { state.shared.sex = 'F'; renderAll(); });
+      $('sharedAgeInput').addEventListener('input', () => {
+        const v = parseFloat($('sharedAgeInput').value);
+        if (Number.isFinite(v)) { state.shared.age = v; renderAll(); }
+      });
+
+      $('jbsSbpInput').addEventListener('input', () => {
+        const v = parseFloat($('jbsSbpInput').value);
+        if (Number.isFinite(v)) { state.jbs2.sbp = v; renderJbs2(); }
+      });
+      $('jbsTcInput').addEventListener('input', () => {
+        const v = parseFloat($('jbsTcInput').value);
+        if (Number.isFinite(v)) { state.jbs2.tc = v; renderJbs2(); }
+      });
+      $('jbsHdlInput').addEventListener('input', () => {
+        const v = parseFloat($('jbsHdlInput').value);
+        if (Number.isFinite(v)) { state.jbs2.hdl = v; renderJbs2(); }
+      });
+      $('jbsSmokeNoBtn').addEventListener('click', () => { state.jbs2.smoker = 0; renderJbs2(); });
+      $('jbsSmokeYesBtn').addEventListener('click', () => { state.jbs2.smoker = 1; renderJbs2(); });
+      $('jbsDmNoBtn').addEventListener('click', () => { state.jbs2.dm = 0; renderJbs2(); });
+      $('jbsDmYesBtn').addEventListener('click', () => { state.jbs2.dm = 1; renderJbs2(); });
+
+      $('cgWeightInput').addEventListener('input', () => {
+        const v = parseFloat($('cgWeightInput').value);
+        if (Number.isFinite(v)) { state.cg.weight = v; renderCg(); }
+      });
+      $('cgCreatInput').addEventListener('input', () => {
+        const v = parseFloat($('cgCreatInput').value);
+        if (Number.isFinite(v)) { state.cg.creat = v; renderCg(); }
+      });
+
+      $('centorClearBtn').addEventListener('click', () => { state.centor.fill(0); renderCentor(); });
+      $('gaModeLmp').addEventListener('click', () => { state.ga.mode = 'lmp'; renderGa(); });
+      $('gaModeUsg').addEventListener('click', () => { state.ga.mode = 'usg'; renderGa(); });
+      $('gaModeEdd').addEventListener('click', () => { state.ga.mode = 'edd'; renderGa(); });
+      $('gaLmpInput').addEventListener('input', () => { state.ga.lmp = $('gaLmpInput').value; renderGa(); });
+      $('gaUsgDateInput').addEventListener('input', () => { state.ga.usgDate = $('gaUsgDateInput').value; renderGa(); });
+      $('gaUsgWeeksInput').addEventListener('input', () => {
+        const v = parseInt($('gaUsgWeeksInput').value, 10);
+        if (Number.isFinite(v)) { state.ga.usgWeeks = v; renderGa(); }
+      });
+      $('gaUsgDaysInput').addEventListener('input', () => {
+        const v = parseInt($('gaUsgDaysInput').value, 10);
+        if (Number.isFinite(v)) { state.ga.usgDays = Math.min(Math.max(v, 0), 6); renderGa(); }
+      });
+      $('gaEddInput').addEventListener('input', () => { state.ga.edd = $('gaEddInput').value; renderGa(); });
+      $('gaAsOfInput').addEventListener('input', () => { state.ga.asOf = $('gaAsOfInput').value; renderGa(); });
+      $('gaTodayBtn').addEventListener('click', () => {
+        const todayIso = toIsoDate(new Date());
+        state.ga.asOf = todayIso;
+        $('gaAsOfInput').value = todayIso;
+        renderGa();
+      });
+
+      $('wdvtClearBtn').addEventListener('click', () => { state.wdvt.fill(0); renderWdvt(); });
+      $('phq9ClearBtn').addEventListener('click', () => { state.phq9.fill(0); renderPhq9(); });
+      $('gad7ClearBtn').addEventListener('click', () => { state.gad7.fill(0); renderGad7(); });
+
+      $('resetAllBtn').addEventListener('click', () => {
+        state.shared = { sex: 'M', age: 55 };
+        state.jbs2 = { sbp: 142, tc: 5.8, hdl: 1.2, smoker: 1, dm: 0 };
+        state.cg = { weight: 75, creat: 95 };
+        state.centor = [0, 0, 0, 0];
+        state.ga.mode = 'lmp';
+        state.ga.usgWeeks = 12;
+        state.ga.usgDays = 0;
+        $('gaUsgWeeksInput').value = 12;
+        $('gaUsgDaysInput').value = 0;
+        initGaDefaults();
+        state.wdvt = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        state.phq9 = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+        state.gad7 = [0, 0, 0, 0, 0, 0, 0];
+        $('jbsSbpInput').value = 142; $('jbsTcInput').value = 5.8; $('jbsHdlInput').value = 1.2;
+        $('cgWeightInput').value = 75; $('cgCreatInput').value = 95;
+        renderAll();
+      });
+
+      $('loadStringBtn').addEventListener('click', () => parseAndLoadString($('pasteInput').value));
+      $('pasteInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); parseAndLoadString($('pasteInput').value); }
+      });
+      $('toastClose').addEventListener('click', () => $('toastBanner').classList.add('hidden'));
+
+      document.querySelectorAll('.copy-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const text = $(btn.dataset.copyTarget).textContent.trim();
+          const done = () => {
+            btn.textContent = 'Copied';
+            setTimeout(() => { btn.textContent = 'Copy'; }, 1400);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done).catch(() => { fallbackCopy(text); done(); });
+          } else {
+            fallbackCopy(text); done();
+          }
+        });
+      });
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      // Init
+      initGaDefaults();
+      switchTab('jbs2');
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
