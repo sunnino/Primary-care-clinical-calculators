@@ -134,30 +134,39 @@
       </div>
     </section>
 
-    <!-- 5-Tab Navigation Bar -->
-    <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-6 border-b border-slate-800/80" aria-label="Calculators">
-      <button id="tab-jbs2" type="button" data-tab="jbs2" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all bg-sky-500/20 text-sky-300 border border-sky-500/40">
-        1. JBS2 CVD Risk
-      </button>
-      <button id="tab-cg" type="button" data-tab="cg" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent">
-        2. Cockcroft-Gault
-      </button>
-      <button id="tab-centor" type="button" data-tab="centor" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent">
-        3. Modified Centor
-      </button>
-      <button id="tab-ga" type="button" data-tab="ga" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent">
-        4. Gestational Age
-      </button>
-      <button id="tab-wdvt" type="button" data-tab="wdvt" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent">
-        5. Wells' DVT
-      </button>
-      <button id="tab-phq9" type="button" data-tab="phq9" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent">
-        6. PHQ-9
-      </button>
-      <button id="tab-gad7" type="button" data-tab="gad7" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent">
-        7. GAD-7
-      </button>
-    </nav>
+    <!-- Sidebar + Active Calculator Layout -->
+    <div class="flex flex-col lg:flex-row gap-6 items-start">
+      <aside class="w-full lg:w-60 shrink-0 card-surface rounded-2xl p-3">
+        <div class="px-2.5 pt-1 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Calculators</div>
+        <nav class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-1 gap-1.5" aria-label="Calculators">
+          <button id="tab-jbs2" type="button" data-tab="jbs2" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition-all bg-sky-500/20 text-sky-300 border border-sky-500/40 flex items-center justify-between">
+            <span>1. JBS2 CVD Risk</span>
+          </button>
+          <button id="tab-temp" type="button" data-tab="temp" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent flex items-center justify-between">
+            <span>2. &deg;C &harr; &deg;F</span>
+          </button>
+          <button id="tab-cg" type="button" data-tab="cg" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent flex items-center justify-between">
+            <span>3. Cockcroft-Gault</span>
+          </button>
+          <button id="tab-centor" type="button" data-tab="centor" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent flex items-center justify-between">
+            <span>4. Modified Centor</span>
+          </button>
+          <button id="tab-ga" type="button" data-tab="ga" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent flex items-center justify-between">
+            <span>5. Gestational Age</span>
+          </button>
+          <button id="tab-wdvt" type="button" data-tab="wdvt" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent flex items-center justify-between">
+            <span>6. Wells' DVT</span>
+          </button>
+          <button id="tab-phq9" type="button" data-tab="phq9" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent flex items-center justify-between">
+            <span>7. PHQ-9</span>
+          </button>
+          <button id="tab-gad7" type="button" data-tab="gad7" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent flex items-center justify-between">
+            <span>8. GAD-7</span>
+          </button>
+        </nav>
+      </aside>
+
+      <div class="flex-1 min-w-0 w-full">
 
     <!-- ========================================================= -->
     <!-- PANEL 1: JBS2 CVD RISK                                    -->
@@ -622,6 +631,87 @@
         </div>
       </section>
     </div>
+
+    <!-- ========================================================= -->
+    <!-- PANEL 8: TEMPERATURE CONVERTER (°C <-> °F)                -->
+    <!-- ========================================================= -->
+    <div id="panel-temp" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <section class="lg:col-span-5 card-surface rounded-2xl p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Temperature Converter</h2>
+          <span class="text-[11px] text-slate-500">Bidirectional</span>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="tempCInput" class="text-xs font-medium text-slate-400">Degrees Celsius</label>
+              <span class="text-xs font-mono text-slate-500">&deg;C</span>
+            </div>
+            <input id="tempCInput" type="number" step="0.1" value="37.0" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-medium text-white tabular-nums focus:outline-none focus:border-sky-500" />
+          </div>
+
+          <div class="flex items-center justify-center">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-900 border border-slate-800 text-sky-400 text-xs font-semibold">&harr;</span>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="tempFInput" class="text-xs font-medium text-slate-400">Degrees Fahrenheit</label>
+              <span class="text-xs font-mono text-slate-500">&deg;F</span>
+            </div>
+            <input id="tempFInput" type="number" step="0.1" value="98.6" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-medium text-white tabular-nums focus:outline-none focus:border-sky-500" />
+          </div>
+
+          <div class="pt-2">
+            <span class="block text-xs font-medium text-slate-400 mb-2">Quick Clinical Presets</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-temp-c="35.0" class="temp-preset-btn px-2.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800 text-[11px] font-mono text-slate-300 transition-colors">35.0&deg;C</button>
+              <button type="button" data-temp-c="36.5" class="temp-preset-btn px-2.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800 text-[11px] font-mono text-slate-300 transition-colors">36.5&deg;C</button>
+              <button type="button" data-temp-c="37.0" class="temp-preset-btn px-2.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800 text-[11px] font-mono text-slate-300 transition-colors">37.0&deg;C</button>
+              <button type="button" data-temp-c="38.0" class="temp-preset-btn px-2.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800 text-[11px] font-mono text-slate-300 transition-colors">38.0&deg;C</button>
+              <button type="button" data-temp-c="39.0" class="temp-preset-btn px-2.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800 text-[11px] font-mono text-slate-300 transition-colors">39.0&deg;C</button>
+              <button type="button" data-temp-c="40.0" class="temp-preset-btn px-2.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800 text-[11px] font-mono text-slate-300 transition-colors">40.0&deg;C</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="lg:col-span-7 card-surface rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Converted Temperature</span>
+            <div class="flex flex-wrap items-baseline gap-3 mt-1.5">
+              <span id="tempCReadout" class="text-4xl sm:text-5xl font-bold tracking-tight text-white tabular-nums">37.0 &deg;C</span>
+              <span class="text-2xl text-slate-500">=</span>
+              <span id="tempFReadout" class="text-4xl sm:text-5xl font-bold tracking-tight text-sky-300 tabular-nums">98.6 &deg;F</span>
+            </div>
+          </div>
+          <span id="tempTierBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-wide border bg-emerald-500/15 text-emerald-300 border-emerald-500/40 self-start">Normothermia</span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-6 text-xs">
+          <div id="tempBandHypo" class="p-3 rounded-xl border border-slate-800/80 bg-slate-950/60 text-slate-400">
+            <div class="font-semibold">&lt;35.0 &deg;C</div>
+            <div class="text-[11px] opacity-80 mt-0.5">&lt;95.0 &deg;F &middot; Hypothermia</div>
+          </div>
+          <div id="tempBandNorm" class="p-3 rounded-xl border border-slate-800/80 bg-slate-950/60 text-slate-400">
+            <div class="font-semibold">35.0–37.4 &deg;C</div>
+            <div class="text-[11px] opacity-80 mt-0.5">95.0–99.3 &deg;F &middot; Normal</div>
+          </div>
+          <div id="tempBandLowFever" class="p-3 rounded-xl border border-slate-800/80 bg-slate-950/60 text-slate-400">
+            <div class="font-semibold">37.5–37.9 &deg;C</div>
+            <div class="text-[11px] opacity-80 mt-0.5">99.5–100.2 &deg;F &middot; Low-grade</div>
+          </div>
+          <div id="tempBandFever" class="p-3 rounded-xl border border-slate-800/80 bg-slate-950/60 text-slate-400">
+            <div class="font-semibold">&ge;38.0 &deg;C</div>
+            <div class="text-[11px] opacity-80 mt-0.5">&ge;100.4 &deg;F &middot; Fever</div>
+          </div>
+        </div>
+      </section>
+    </div>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -661,6 +751,7 @@
         wdvt: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         phq9: [0, 0, 0, 0, 0, 0, 0, 0, 0],
         gad7: [0, 0, 0, 0, 0, 0, 0],
+        tempC: 37.0,
       };
 
       // =========================================================
@@ -850,8 +941,8 @@
         document.querySelectorAll('[data-tab]').forEach((btn) => {
           const active = btn.dataset.tab === tabKey;
           btn.className = active
-            ? 'px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all bg-sky-500/20 text-sky-300 border border-sky-500/40'
-            : 'px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent';
+            ? 'w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition-all bg-sky-500/20 text-sky-300 border border-sky-500/40 flex items-center justify-between'
+            : 'w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent flex items-center justify-between';
         });
         document.querySelectorAll('.tab-panel').forEach((panel) => {
           panel.classList.toggle('hidden', panel.id !== `panel-${tabKey}`);
@@ -1236,6 +1327,47 @@
         $('gad7ExportBox').textContent = `GAD7|${state.gad7.join('')}`;
       }
 
+      function renderTemp(source = 'sync') {
+        const c = Number.isFinite(state.tempC) ? state.tempC : 37.0;
+        const f = (c * 9) / 5 + 32;
+
+        if (source !== 'c' && document.activeElement !== $('tempCInput')) {
+          $('tempCInput').value = c.toFixed(1);
+        }
+        if (source !== 'f' && document.activeElement !== $('tempFInput')) {
+          $('tempFInput').value = f.toFixed(1);
+        }
+
+        $('tempCReadout').textContent = `${c.toFixed(1)} °C`;
+        $('tempFReadout').textContent = `${f.toFixed(1)} °F`;
+
+        const badge = $('tempTierBadge');
+        let activeBand = 'tempBandNorm';
+        if (c < 35.0) {
+          badge.textContent = 'Hypothermia (<35.0 °C)';
+          badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-wide border bg-sky-500/15 text-sky-300 border-sky-500/40 self-start';
+          activeBand = 'tempBandHypo';
+        } else if (c < 37.5) {
+          badge.textContent = 'Normothermia';
+          badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-wide border bg-emerald-500/15 text-emerald-300 border-emerald-500/40 self-start';
+          activeBand = 'tempBandNorm';
+        } else if (c < 38.0) {
+          badge.textContent = 'Low-Grade Pyrexia';
+          badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-wide border bg-amber-500/15 text-amber-300 border-amber-500/40 self-start';
+          activeBand = 'tempBandLowFever';
+        } else {
+          badge.textContent = c >= 39.0 ? 'High Fever (≥39.0 °C)' : 'Fever (≥38.0 °C)';
+          badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-wide border bg-rose-500/15 text-rose-300 border-rose-500/40 self-start';
+          activeBand = 'tempBandFever';
+        }
+
+        ['tempBandHypo', 'tempBandNorm', 'tempBandLowFever', 'tempBandFever'].forEach((id) => {
+          $(id).className = id === activeBand
+            ? 'p-3 rounded-xl border bg-sky-500/15 border-sky-500/50 text-sky-200'
+            : 'p-3 rounded-xl border border-slate-800/80 bg-slate-950/60 text-slate-400';
+        });
+      }
+
       function renderAll() {
         renderShared();
         renderJbs2();
@@ -1245,6 +1377,7 @@
         renderWdvt();
         renderPhq9();
         renderGad7();
+        renderTemp();
       }
 
       // =========================================================
@@ -1377,6 +1510,31 @@
       $('phq9ClearBtn').addEventListener('click', () => { state.phq9.fill(0); renderPhq9(); });
       $('gad7ClearBtn').addEventListener('click', () => { state.gad7.fill(0); renderGad7(); });
 
+      $('tempCInput').addEventListener('input', () => {
+        const v = parseFloat($('tempCInput').value);
+        if (Number.isFinite(v)) {
+          state.tempC = v;
+          $('tempFInput').value = ((v * 9) / 5 + 32).toFixed(1);
+          renderTemp('c');
+        }
+      });
+      $('tempFInput').addEventListener('input', () => {
+        const v = parseFloat($('tempFInput').value);
+        if (Number.isFinite(v)) {
+          state.tempC = ((v - 32) * 5) / 9;
+          $('tempCInput').value = state.tempC.toFixed(1);
+          renderTemp('f');
+        }
+      });
+      document.querySelectorAll('.temp-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.tempC = parseFloat(btn.dataset.tempC);
+          $('tempCInput').value = state.tempC.toFixed(1);
+          $('tempFInput').value = ((state.tempC * 9) / 5 + 32).toFixed(1);
+          renderTemp('sync');
+        });
+      });
+
       $('resetAllBtn').addEventListener('click', () => {
         state.shared = { sex: 'M', age: 55 };
         state.jbs2 = { sbp: 142, tc: 5.8, hdl: 1.2, smoker: 1, dm: 0 };
@@ -1391,6 +1549,9 @@
         state.wdvt = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
         state.phq9 = [0, 0, 0, 0, 0, 0, 0, 0, 0];
         state.gad7 = [0, 0, 0, 0, 0, 0, 0];
+        state.tempC = 37.0;
+        $('tempCInput').value = '37.0';
+        $('tempFInput').value = '98.6';
         $('jbsSbpInput').value = 142; $('jbsTcInput').value = 5.8; $('jbsHdlInput').value = 1.2;
         $('cgWeightInput').value = 75; $('cgCreatInput').value = 95;
         renderAll();
